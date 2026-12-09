@@ -10,8 +10,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/your-username/logshark/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/your-username/logshark/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/your-username/logshark/actions/workflows/windows.yml"><img alt="Windows build" src="https://github.com/your-username/logshark/actions/workflows/windows.yml/badge.svg"></a>
   <a href="https://github.com/your-username/logshark/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/your-username/logshark"></a>
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey">
