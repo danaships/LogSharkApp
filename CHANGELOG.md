@@ -33,6 +33,9 @@ First public release.
 - **Settings**: theme (system, dark, light), reopen last log, sidebar on
   launch, line width, value readout, and auto-select tags that plot matching
   channels when a log opens (with `*` and `?` wildcards).
+- **App icon** on every platform: embedded in `logshark.exe` (taskbar, title
+  bar, Explorer), in `LogShark.app` (Dock, Finder), and for Linux as an X11
+  window icon plus a desktop entry and icons installed by `install.sh`.
 - **Performance**: a 1,000,000-row log parses in about 0.3 s, and the chart
   draws 8 traces over 1M samples in about 3 ms of CPU per frame.
 

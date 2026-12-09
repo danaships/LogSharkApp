@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" width="72" alt="LogShark logo">
+  <img src="assets/icon/png/logshark-128.png" width="96" alt="LogShark app icon">
 </p>
 
 <h1 align="center">LogShark</h1>
@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/your-username/logshark/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/your-username/logshark/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/your-username/logshark/actions/workflows/windows.yml"><img alt="Windows build" src="https://github.com/your-username/logshark/actions/workflows/windows.yml/badge.svg"></a>
   <a href="https://github.com/your-username/logshark/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/your-username/logshark"></a>
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey">
@@ -105,9 +106,15 @@ Grab the latest build for your platform from the
 | macOS (Apple Silicon) | `LogShark-<version>-macos-arm64.zip` | Unzip and move **LogShark.app** to Applications. The app isn't notarized yet, so the first time, right-click it and choose **Open**. |
 | macOS (Intel) | `LogShark-<version>-macos-x86_64.zip` | Same as above. |
 | Windows (64-bit) | `LogShark-<version>-windows-x86_64.zip` | Unzip and run `logshark.exe`. If SmartScreen warns about an unknown publisher, choose **More info → Run anyway**. |
-| Linux (x86_64) | `LogShark-<version>-linux-x86_64.tar.gz` | Extract and run `./logshark`. Needs Vulkan, Wayland or X11, and `libxkbcommon` (present on most desktops). |
+| Linux (x86_64) | `LogShark-<version>-linux-x86_64.tar.gz` | Extract, then run `./install.sh` to add LogShark to your app menu with its icon (or just run `./logshark`). Needs Vulkan, Wayland or X11, and `libxkbcommon` (present on most desktops). |
 
 Every archive includes a few sample logs in `samples/` to try right away.
+
+**Latest Windows build:** every push to `main` also produces a Windows build.
+Open the latest successful
+[Windows build run](https://github.com/your-username/logshark/actions/workflows/windows.yml)
+and download the `LogShark-windows-x86_64-…` artifact at the bottom (requires
+a GitHub login; kept for 30 days).
 Each release also lists SHA-256 checksums.
 
 ## Quick start
@@ -320,7 +327,7 @@ crates/
   logshark-app/       the GPUI desktop application
 tools/gen-samples/    deterministic synthetic log generator
 samples/              small sample logs
-assets/               logo, icons, fonts
+assets/               logo, app icons (assets/icon), Linux desktop entry, UI icons, fonts
 docs/                 screenshots and the design plan
 ```
 
@@ -347,7 +354,7 @@ From the [design plan](docs/PLAN.md):
 - Scatter plots, histograms and ECU-style heatmap tables
 - Math channels (`boost_psi * 0.0689`, `derivative(rpm)`, …) and unit conversion
 - Saved sessions, PNG and CSV export, and a command palette
-- Signed and notarized builds, and an app icon
+- Signed and notarized builds
 
 Ideas and bug reports are welcome in
 [Issues](https://github.com/your-username/logshark/issues).

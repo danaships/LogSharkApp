@@ -20,6 +20,7 @@ mod ui;
 mod workspace;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
@@ -27,6 +28,15 @@ use gpui_kit::{App, Bounds, Menu, MenuItem, WindowBounds, WindowOptions, px, siz
 
 use crate::actions::{Open, OpenSettings, Quit, ToggleSidebar, ToggleTheme};
 use crate::workspace::Workspace;
+
+/// Window icon for X11 (other platforms take the icon from the exe, app
+/// bundle or desktop entry). `None` if the embedded PNG can't be decoded.
+fn window_icon() -> Option<Arc<image::RgbaImage>> {
+    let png = include_bytes!("../../../assets/icon/png/logshark-128.png");
+    image::load_from_memory_with_format(png, image::ImageFormat::Png)
+        .ok()
+        .map(|img| Arc::new(img.to_rgba8()))
+}
 
 fn main() {
     // Only explicit file paths open at launch. Launchers can append their own
@@ -71,6 +81,7 @@ fn main() {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 window_min_size: Some(size(px(720.), px(480.))),
                 app_id: Some("dev.logshark.LogShark".into()),
+                icon: window_icon(),
                 ..TitleBar::window_options()
             };
             let files = files.clone();
@@ -96,4 +107,13 @@ fn main() {
             })
             .detach();
         });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn embedded_window_icon_decodes() {
+        let icon = super::window_icon().expect("icon PNG should decode");
+        assert_eq!((icon.width(), icon.height()), (128, 128));
+    }
 }

@@ -5,6 +5,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 
 [[bin]]
 name = "logshark"
@@ -20,6 +22,14 @@ serde.workspace = true
 serde_json.workspace = true
 directories.workspace = true
 rayon.workspace = true
+# Same major version GPUI uses; PNG only, for the X11 window icon.
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+# Embeds assets/icon/logshark.ico into logshark.exe (see build.rs). A plain
+# build-dependency on purpose: build.rs checks the target OS at run time, so no
+# platform-specific dependency table is needed.
+[build-dependencies]
+winresource = "0.1"
 
 [lints]
 workspace = true

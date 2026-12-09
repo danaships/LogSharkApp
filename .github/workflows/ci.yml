@@ -1,7 +1,5 @@
-name: Windows build
+name: CI
 
-# Builds a release logshark.exe on every push to main, on pull requests and on
-# demand, and uploads it as a downloadable artifact (Actions run → Artifacts).
 on:
   push:
     branches: [main]
@@ -9,46 +7,46 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: windows-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
 
 jobs:
-  build:
-    runs-on: windows-latest
+  lint:
+    name: fmt + clippy
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-
       - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Build
-        run: cargo build --release --locked -p logshark-app
-
-      - name: Smoke test
-        shell: pwsh
-        run: |
-          $exe = "target/release/logshark.exe"
-          if (-not (Test-Path $exe)) { throw "logshark.exe was not built" }
-          "{0:N1} MB" -f ((Get-Item $exe).Length / 1MB)
-
-      - name: Package
-        shell: pwsh
-        run: |
-          $sha = "${{ github.sha }}".Substring(0, 7)
-          $dir = "LogShark-windows-x86_64-$sha"
-          New-Item -ItemType Directory -Force -Path "$dir/samples" | Out-Null
-          Copy-Item target/release/logshark.exe "$dir/"
-          Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE "$dir/"
-          Copy-Item samples/*.csv, samples/*.tsv "$dir/samples/"
-          "DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-      - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.DIR }}
-          path: ${{ env.DIR }}
-          retention-days: 30
-          if-no-files-found: error
+          components: rustfmt, clippy
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libx11-xcb-dev libvulkan-dev libfontconfig-dev libfreetype-dev
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-14, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libx11-xcb-dev libvulkan-dev libfontconfig-dev libfreetype-dev
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --locked
