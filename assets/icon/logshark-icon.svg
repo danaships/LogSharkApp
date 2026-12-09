@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- LogShark app icon: the fin mark on a dark rounded tile.
+       Source for every platform icon; regenerate with assets/icon/build-icons.sh. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1D232B"/>
+      <stop offset="1" stop-color="#0E1013"/>
+    </linearGradient>
+    <linearGradient id="fin" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#6FE6FF"/>
+      <stop offset="1" stop-color="#22B9DD"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#tile)"/>
+  <rect x="65.5" y="65.5" width="893" height="893" rx="198.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="3"/>
+  <g transform="translate(512 512) scale(29) translate(-12 -12.4)">
+    <path fill="url(#fin)" d="M3.25 18.25 C 7.6 16.6 11.4 11.6 14.9 3.25 C 14.25 9.4 15.8 14.6 20.75 18.25 Z"/>
+    <rect fill="#3DD6F5" x="1.75" y="19.9" width="20.5" height="1.6" rx="0.8"/>
+  </g>
+</svg>

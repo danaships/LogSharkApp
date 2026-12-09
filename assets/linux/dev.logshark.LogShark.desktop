@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=LogShark
+GenericName=ECU Log Viewer
+Comment=View and analyze engine ECU data logs
+Exec=logshark %F
+Icon=dev.logshark.LogShark
+Terminal=false
+Categories=Science;DataVisualization;
+MimeType=text/csv;text/tab-separated-values;
+Keywords=ecu;log;datalog;tuning;csv;
+StartupWMClass=dev.logshark.LogShark
