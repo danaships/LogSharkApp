@@ -1,0 +1,22 @@
+[package]
+name = "logshark-formats"
+description = "LogShark log parsers and format auto-detection"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+logshark-core.workspace = true
+thiserror.workspace = true
+memchr.workspace = true
+lexical-core.workspace = true
+encoding_rs.workspace = true
+chardetng.workspace = true
+rayon.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

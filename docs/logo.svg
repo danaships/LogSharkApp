@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24">
+  <!-- LogShark mark (fixed color for documentation; the app tints assets/logo.svg). -->
+  <path fill="#3DD6F5" d="M3.25 18.25 C 7.6 16.6 11.4 11.6 14.9 3.25 C 14.25 9.4 15.8 14.6 20.75 18.25 Z"/>
+  <rect fill="#3DD6F5" x="1.75" y="19.9" width="20.5" height="1.6" rx="0.8"/>
+</svg>

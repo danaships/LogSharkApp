@@ -1,0 +1,15 @@
+[package]
+name = "logshark-render"
+description = "LogShark rendering math: decimation, ticks, palette"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

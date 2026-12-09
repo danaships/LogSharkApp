@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96" viewBox="0 0 160 96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Empty-state illustration: a log trace with a peak, inside a dashed drop frame. -->
+  <rect x="2" y="2" width="156" height="92" rx="10" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <path d="M18 70 L40 66 L58 68 L72 52 L84 58 L96 30 L104 46 L118 40 L142 44" stroke-width="2.5"/>
+  <path d="M18 80 L142 80" stroke-width="1" stroke-opacity="0.5"/>
+  <circle cx="96" cy="30" r="3.5" fill="currentColor" stroke="none"/>
+</svg>

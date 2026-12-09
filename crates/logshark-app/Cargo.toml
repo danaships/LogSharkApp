@@ -1,0 +1,25 @@
+[package]
+name = "logshark-app"
+description = "LogShark: a fast native ECU log viewer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "logshark"
+path = "src/main.rs"
+
+[dependencies]
+logshark-core.workspace = true
+logshark-formats.workspace = true
+logshark-render.workspace = true
+gpui-kit.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+directories.workspace = true
+rayon.workspace = true
+
+[lints]
+workspace = true
