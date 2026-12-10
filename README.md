@@ -103,7 +103,7 @@ Dark by default, with a light theme, or follow your operating system.
 ## Download
 
 Grab the latest build for your platform from the
-[**Releases** page](https://github.com/your-username/logshark/releases/latest).
+[**Releases** page](https://github.com/danaships/logsharkapp/releases/latest).
 
 | Platform | File | Notes |
 |---|---|---|
