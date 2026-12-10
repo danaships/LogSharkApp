@@ -10,6 +10,8 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/your-username/logshark/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/your-username/logshark/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/your-username/logshark/actions/workflows/windows.yml"><img alt="Windows build" src="https://github.com/your-username/logshark/actions/workflows/windows.yml/badge.svg"></a>
   <a href="https://github.com/your-username/logshark/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/your-username/logshark"></a>
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey">
@@ -335,16 +337,31 @@ docs/                 screenshots and the design plan
 
 ### Releasing
 
-Push a version tag and GitHub Actions builds the release:
+Releases are automatic. Whenever `main` gets a version that hasn't been
+released yet, the [release workflow](.github/workflows/release.yml) builds
+macOS (Apple Silicon and Intel), Windows and Linux packages, tags `v<version>`
+and publishes a GitHub release. The notes are that version's section of
+[CHANGELOG.md](CHANGELOG.md), followed by GitHub's list of merged changes.
+Pushes that don't change the version don't create a release.
 
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
+1. As you work, add notes under `## [Unreleased]` in `CHANGELOG.md`.
+2. When you're ready to ship, bump the version. This updates `Cargo.toml`,
+   `Cargo.lock` and the changelog heading:
 
-The [release workflow](.github/workflows/release.yml) builds macOS (Apple
-Silicon and Intel), Windows and Linux packages and attaches them, with
-checksums, to a **draft** GitHub release for you to review and publish.
+   ```sh
+   scripts/bump-version.sh 0.2.0
+   ```
+
+3. Commit and push:
+
+   ```sh
+   git commit -am "Release v0.2.0"
+   git push
+   ```
+
+About 20 minutes later, the release is published with downloads for every
+platform. To build the packages without releasing, run the **Release**
+workflow manually from the Actions tab.
 
 ## Roadmap
 

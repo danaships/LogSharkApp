@@ -1,21 +1,73 @@
 name: Release
 
-# Push a tag like `v0.1.0` to build every platform and create a draft release.
-# Run manually (workflow_dispatch) to build the packages without releasing.
+# Automatic releases. On every push to main, the version in Cargo.toml is
+# checked: if there is no release for it yet, every platform is built and a
+# release `v<version>` is tagged and published, with that version's section of
+# CHANGELOG.md plus GitHub's generated list of changes as the notes.
+# Pushes that don't change the version just skip the release.
+#
+# Also: pushing a tag `v<version>` releases that version (it must match
+# Cargo.toml), and running the workflow manually builds the packages without
+# releasing. Bump the version with scripts/bump-version.sh.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  check:
+    name: check version
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: v
+        name: Decide whether to release
+        run: |
+          # The version in [workspace.package] of Cargo.toml.
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/ s/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -n1)
+          if [ -z "$version" ]; then echo "::error::No version found in Cargo.toml"; exit 1; fi
+
+          release=false
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            version="dev-${GITHUB_SHA::7}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME doesn't match Cargo.toml version $version"
+              exit 1
+            fi
+            release=true
+          elif git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already released; nothing to do. Bump the version to release."
+          else
+            release=true
+          fi
+
+          if [ "$release" = true ] && ! grep -q "^## \[$version\]" CHANGELOG.md; then
+            echo "::warning::CHANGELOG.md has no section for $version; the notes will only list commits."
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "version=$version release=$release"
+
   build:
     name: build (${{ matrix.name }})
+    needs: check
+    if: needs.check.outputs.release == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -57,12 +109,7 @@ jobs:
       - name: Version
         id: version
         shell: bash
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "version=${{ needs.check.outputs.version }}" >> "$GITHUB_OUTPUT"
 
       - name: Package (Linux)
         if: runner.os == 'Linux'
@@ -133,9 +180,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: draft release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: publish release
+    needs: [check, build]
+    if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -151,19 +198,25 @@ jobs:
 
       - name: Release notes from CHANGELOG
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${{ needs.check.outputs.version }}"
           # The section for this version, up to the next "## [" heading.
           awk -v v="$version" '
             $0 ~ "^## \\[" v "\\]" { found = 1; next }
             found && /^## \[/ { exit }
             found { print }
           ' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then echo "See CHANGELOG.md." > notes.md; fi
+          # Drop leading blank lines; GitHub appends the generated change list below.
+          sed -i '/./,$!d' notes.md
           cat notes.md
 
       - uses: softprops/action-gh-release@v2
         with:
-          draft: true
-          name: LogShark ${{ github.ref_name }}
+          tag_name: v${{ needs.check.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: LogShark v${{ needs.check.outputs.version }}
           body_path: notes.md
+          generate_release_notes: true
+          make_latest: true
+          draft: false
           files: dist/*
+          fail_on_unmatched_files: true
