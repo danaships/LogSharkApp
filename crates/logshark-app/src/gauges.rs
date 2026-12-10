@@ -27,6 +27,45 @@ const CARD_W: f32 = 172.0;
 const DIAL_START: f32 = 150.0 * std::f32::consts::PI / 180.0;
 const DIAL_SWEEP: f32 = 240.0 * std::f32::consts::PI / 180.0;
 
+/// Move the element at `from` so it ends up at index `to` (the dropped-on
+/// card's position). Out-of-range indices leave the list unchanged.
+pub fn move_item<T>(v: &mut Vec<T>, from: usize, to: usize) {
+    if from >= v.len() || to >= v.len() || from == to {
+        return;
+    }
+    let item = v.remove(from);
+    v.insert(to, item);
+}
+
+/// Drag payload for reordering gauges, rendered as the chip under the pointer.
+#[derive(Clone)]
+pub struct DraggedGauge {
+    index: usize,
+    name: String,
+}
+
+impl Render for DraggedGauge {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let t = theme(cx);
+        let c = &t.colors;
+        div()
+            .flex()
+            .items_center()
+            .gap(Space::n(1.5))
+            .px(Space::n(2.5))
+            .h(px(26.))
+            .rounded(t.layout.radius)
+            .bg(c.raised)
+            .border_1()
+            .border_color(c.accent)
+            .shadow_lg()
+            .text_size(t.text.sm)
+            .text_color(c.text)
+            .child(icon(crate::assets::icon::GAUGE, px(13.), c.accent))
+            .child(self.name.clone())
+    }
+}
+
 /// Points along a circular arc (screen coordinates, y down).
 pub fn arc_points(
     cx: f32,
@@ -87,21 +126,34 @@ impl GaugeStrip {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let picker_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("Find a channel, Enter to add"));
+        let picker_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder("Filter channels; Enter adds the top match")
+        });
         let subs = vec![
             cx.observe(&store, |_, _, cx| cx.notify()),
             cx.observe(&chart, |_, _, cx| cx.notify()),
             cx.observe(&playback, |_, _, cx| cx.notify()),
             cx.observe_global::<settings::Settings>(|_, cx| cx.notify()),
-            cx.subscribe(&picker_input, |this, input, ev: &InputEvent, cx| match ev {
-                InputEvent::Change => {
-                    this.picker_query = input.read(cx).value().trim().to_lowercase();
-                    cx.notify();
-                }
-                InputEvent::PressEnter { .. } => this.add_first_match(cx),
-                _ => {}
-            }),
+            cx.subscribe_in(
+                &picker_input,
+                window,
+                |this, input, ev: &InputEvent, window, cx| {
+                    match ev {
+                        InputEvent::Change => {
+                            this.picker_query = input.read(cx).value().trim().to_lowercase();
+                            cx.notify();
+                        }
+                        InputEvent::PressEnter { .. } if this.add_first_match(cx) => {
+                            // Added the top match: clear the filter for the next one.
+                            input.update(cx, |i, cx| i.set_value("", window, cx));
+                            // set_value doesn't emit Change, so reset the filter too.
+                            this.picker_query.clear();
+                            cx.notify();
+                        }
+                        _ => {}
+                    }
+                },
+            ),
         ];
         Self {
             store,
@@ -178,14 +230,35 @@ impl GaugeStrip {
                 })
             });
         }
-        self.picker_open = false;
-        cx.notify();
     }
 
-    fn add_first_match(&mut self, cx: &mut Context<Self>) {
-        if let Some((name, _, _)) = self.candidates(cx).into_iter().find(|(_, _, added)| !added) {
+    /// Picker click: add the channel's gauge, or remove it if already added.
+    /// The picker stays open so several channels can be picked in a row.
+    fn toggle_gauge(&mut self, name: String, cx: &mut Context<Self>) {
+        let before = self.gauges.len();
+        self.gauges
+            .retain(|g| !g.channel.eq_ignore_ascii_case(&name));
+        if self.gauges.len() == before {
             self.add_gauge(name, cx);
+        } else {
+            cx.notify();
         }
+    }
+
+    /// Returns true if a gauge was added.
+    fn add_first_match(&mut self, cx: &mut Context<Self>) -> bool {
+        match self.candidates(cx).into_iter().find(|(_, _, added)| !added) {
+            Some((name, _, _)) => {
+                self.add_gauge(name, cx);
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn close_picker(&mut self, cx: &mut Context<Self>) {
+        self.picker_open = false;
+        cx.notify();
     }
 
     fn render_gauge(
@@ -223,6 +296,8 @@ impl GaugeStrip {
             .flex()
             .items_center()
             .gap(Space::n(1.))
+            // Drag handle hint: the whole card is draggable to reorder.
+            .child(icon(crate::assets::icon::GRIP, px(12.), c.text_faint))
             .child(
                 div()
                     .flex_1()
@@ -309,6 +384,28 @@ impl GaugeStrip {
             .bg(c.panel)
             .border_1()
             .border_color(c.border)
+            .cursor_grab()
+            // Drag a gauge onto another to move it to that position.
+            .on_drag(
+                DraggedGauge {
+                    index,
+                    name: spec.channel.clone(),
+                },
+                |d, _, _, cx| cx.new(|_| d.clone()),
+            )
+            .drag_over::<DraggedGauge>(move |s, d, _, cx| {
+                let c = &theme(cx).colors;
+                if d.index == index {
+                    s.opacity(0.5)
+                } else {
+                    s.border_color(c.accent).bg(c.accent_soft)
+                }
+            })
+            .on_drop(cx.listener(move |this, d: &DraggedGauge, _, cx| {
+                cx.stop_propagation();
+                let from = d.index;
+                this.update_gauges(cx, |g| move_item(g, from, index));
+            }))
             // Dropping a channel on a gauge swaps its channel, keeping the style.
             .drag_over::<DraggedChannel>(|s, _, _, cx| {
                 let c = &theme(cx).colors;
@@ -355,28 +452,88 @@ impl GaugeStrip {
                         .flex()
                         .items_center()
                         .gap(Space::n(2.))
-                        .px(Space::n(2.5))
+                        .px(Space::n(2.))
                         .h(px(28.))
                         .rounded(t.layout.radius)
                         .text_size(t.text.md)
-                        .when(added, |d| d.text_color(c.text_faint))
-                        .when(!added, |d| d.cursor_pointer().hover(|s| s.bg(c.hover)))
-                        .child(div().flex_1().truncate().child(name.clone()))
+                        .cursor_pointer()
+                        .hover(|s| s.bg(c.hover))
+                        .child(
+                            div()
+                                .size(px(16.))
+                                .flex_none()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded(px(4.))
+                                .border_1()
+                                .when(added, |d| d.bg(c.accent).border_color(c.accent))
+                                .when(!added, |d| d.border_color(c.border))
+                                .when(added, |d| {
+                                    d.child(icon(
+                                        crate::assets::icon::CHECK,
+                                        px(12.),
+                                        c.accent_text,
+                                    ))
+                                }),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .truncate()
+                                .text_color(if added { c.text } else { c.text_muted })
+                                .child(name.clone()),
+                        )
                         .child(
                             div()
                                 .text_size(t.text.xs)
                                 .text_color(c.text_faint)
-                                .child(if added { "added".to_string() } else { unit }),
+                                .child(unit),
                         )
-                        .when(!added, |d| {
-                            d.on_click(
-                                cx.listener(move |this, _, _, cx| this.add_gauge(name.clone(), cx)),
-                            )
-                        })
+                        .on_click(
+                            cx.listener(move |this, _, _, cx| this.toggle_gauge(name.clone(), cx)),
+                        )
                         .into_any_element()
                 })
                 .collect()
         };
+        let count = self.gauges.len();
+        let header = div()
+            .flex()
+            .items_center()
+            .gap(Space::n(2.))
+            .px(Space::n(1.))
+            .child(
+                div()
+                    .flex_1()
+                    .text_size(t.text.sm)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c.text)
+                    .child("Add gauges"),
+            )
+            .child(
+                div()
+                    .text_size(t.text.xs)
+                    .text_color(c.text_faint)
+                    .child(format!("{count} shown")),
+            )
+            .child(
+                div()
+                    .id("picker-done")
+                    .px(Space::n(2.5))
+                    .h(px(22.))
+                    .flex()
+                    .items_center()
+                    .rounded(t.layout.radius)
+                    .bg(c.accent)
+                    .text_color(c.accent_text)
+                    .text_size(t.text.sm)
+                    .font_weight(FontWeight::MEDIUM)
+                    .cursor_pointer()
+                    .hover(|s| s.opacity(0.9))
+                    .child("Done")
+                    .on_click(cx.listener(|this, _, _, cx| this.close_picker(cx))),
+            );
         Some(
             deferred(
                 div()
@@ -395,16 +552,13 @@ impl GaugeStrip {
                     .border_color(c.border)
                     .shadow_lg()
                     .occlude()
-                    .on_mouse_down_out(cx.listener(|this, _, _, cx| {
-                        this.picker_open = false;
-                        cx.notify();
-                    }))
+                    .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close_picker(cx)))
                     .on_key_down(cx.listener(|this, ev: &gpui_kit::KeyDownEvent, _, cx| {
                         if ev.keystroke.key == "escape" {
-                            this.picker_open = false;
-                            cx.notify();
+                            this.close_picker(cx);
                         }
                     }))
+                    .child(header)
                     .child(Input::new(&self.picker_input).small())
                     .child(
                         div()
@@ -623,6 +777,14 @@ impl Render for GaugeStrip {
                     this.add_gauge(d.name.to_string(), cx)
                 }),
             )
+            // Dropping a gauge on empty strip space moves it to the end.
+            .on_drop(cx.listener(|this, d: &DraggedGauge, _, cx| {
+                let from = d.index;
+                this.update_gauges(cx, |g| {
+                    let last = g.len().saturating_sub(1);
+                    move_item(g, from, last);
+                });
+            }))
             .child(
                 div()
                     .absolute()
@@ -720,6 +882,19 @@ mod tests {
         assert_eq!(gauge_range(-11.3, 22.3), (-20.0, 30.0));
         assert_eq!(gauge_range(5.0, 5.0), (4.0, 6.0));
         assert_eq!(gauge_range(f32::NAN, 1.0), (0.0, 1.0));
+    }
+
+    #[test]
+    fn move_item_reorders() {
+        let mut v = vec!['a', 'b', 'c', 'd'];
+        move_item(&mut v, 0, 2); // drag a onto c
+        assert_eq!(v, ['b', 'c', 'a', 'd']);
+        move_item(&mut v, 3, 0); // drag d onto b
+        assert_eq!(v, ['d', 'b', 'c', 'a']);
+        move_item(&mut v, 1, 1);
+        move_item(&mut v, 9, 0);
+        move_item(&mut v, 0, 9);
+        assert_eq!(v, ['d', 'b', 'c', 'a'], "no-ops leave the order unchanged");
     }
 
     #[test]

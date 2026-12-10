@@ -68,7 +68,11 @@ and the gauges underneath show live values: dial, bar or digital.
 
 Drag a channel from the sidebar onto the chart to plot it. Drop it on an
 empty part of the gauge strip to add a gauge, or on an existing gauge to swap
-its channel.
+its channel. Drag gauges by their card to reorder them.
+
+**Add gauge** opens a checklist of channels: tick as many as you like and
+they're added straight away (untick to remove). Type to filter, and Enter adds
+the top match.
 
 ![Dragging the IAT channel onto the gauge strip](docs/screenshots/drag.png)
 

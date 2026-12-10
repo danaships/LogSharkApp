@@ -28,8 +28,9 @@ First public release.
 - **Playback**: play a log in real time at 0.5×–16× with a transport bar,
   scrubber and playhead; the chart follows the playhead when zoomed in.
 - **Gauges**: dial, bar and digital gauges in a strip under the chart,
-  showing values at the playhead or under the mouse. Add from a picker or by
-  dragging channels; hide and show the strip.
+  showing values at the playhead or under the mouse. Add several at once from
+  a checklist picker or by dragging channels; drag gauges to reorder them;
+  hide and show the strip.
 - **Settings**: theme (system, dark, light), reopen last log, sidebar on
   launch, line width, value readout, and auto-select tags that plot matching
   channels when a log opens (with `*` and `?` wildcards).

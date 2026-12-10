@@ -20,6 +20,7 @@ static FILES: &[(&str, &[u8])] = embed!(
     "icons/chart-column.svg",
     "icons/chart-line.svg",
     "icons/chart-scatter.svg",
+    "icons/check.svg",
     "icons/chevron-down.svg",
     "icons/chevron-left.svg",
     "icons/chevron-right.svg",
@@ -32,6 +33,7 @@ static FILES: &[(&str, &[u8])] = embed!(
     "icons/folder-open.svg",
     "icons/gauge.svg",
     "icons/gauge.svg",
+    "icons/grip-horizontal.svg",
     "icons/grip-vertical.svg",
     "icons/layers.svg",
     "icons/loader-circle.svg",
@@ -96,12 +98,14 @@ pub fn load_fonts(cx: &App) -> Result<()> {
 /// Lucide icon paths used by views.
 pub mod icon {
     pub const ACTIVITY: &str = "icons/activity.svg";
+    pub const CHECK: &str = "icons/check.svg";
     pub const CHEVRON_DOWN: &str = "icons/chevron-down.svg";
     pub const CHEVRON_LEFT: &str = "icons/chevron-left.svg";
     pub const CHEVRON_RIGHT: &str = "icons/chevron-right.svg";
     pub const FILE_CHART: &str = "icons/file-chart-line.svg";
     pub const FOLDER_OPEN: &str = "icons/folder-open.svg";
     pub const GAUGE: &str = "icons/gauge.svg";
+    pub const GRIP: &str = "icons/grip-horizontal.svg";
     pub const MOON: &str = "icons/moon.svg";
     pub const PANEL_LEFT: &str = "icons/panel-left.svg";
     pub const PAUSE: &str = "icons/pause.svg";
@@ -125,7 +129,9 @@ mod tests {
     fn every_icon_constant_is_embedded() {
         for p in [
             icon::ACTIVITY,
+            icon::CHECK,
             icon::CHEVRON_DOWN,
+            icon::GRIP,
             icon::CHEVRON_LEFT,
             icon::SETTINGS,
             icon::GAUGE,
