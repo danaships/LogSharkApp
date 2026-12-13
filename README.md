@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/danaships/logsharkapp/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/danaships/logsharkapp"></a>
+  <a href="https://github.com/danaships/LogSharkApp/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/danaships/LogSharkApp"></a>
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue">
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%28source%29-lightgrey">
 </p>
 
 ![LogShark: a zoomed-in WOT pull with the playhead, value readout and gauges](docs/screenshots/hero.png)
@@ -104,20 +104,21 @@ Dark by default, with a light theme, or follow your operating system.
 ## Download
 
 Grab the latest build for your platform from the
-[**Releases** page](https://github.com/danaships/logsharkapp/releases/latest).
+[**Releases** page](https://github.com/danaships/LogSharkApp/releases/latest).
 
 | Platform | File | Notes |
 |---|---|---|
-| macOS (Apple Silicon) | `LogShark-<version>-macos-arm64.zip` | Unzip and move **LogShark.app** to Applications. The app isn't notarized yet, so the first time, right-click it and choose **Open**. |
-| macOS (Intel) | `LogShark-<version>-macos-x86_64.zip` | Same as above. |
 | Windows (64-bit) | `LogShark-<version>-windows-x86_64.zip` | Unzip and run `logshark.exe`. If SmartScreen warns about an unknown publisher, choose **More info → Run anyway**. |
 | Linux (x86_64) | `LogShark-<version>-linux-x86_64.tar.gz` | Extract, then run `./install.sh` to add LogShark to your app menu with its icon (or just run `./logshark`). Needs Vulkan, Wayland or X11, and `libxkbcommon` (present on most desktops). |
 
 Every archive includes a few sample logs in `samples/` to try right away.
 
+**macOS:** there's no prebuilt download yet. LogShark runs on macOS; build it
+from source in a few minutes (see [Building from source](#building-from-source)).
+
 **Latest Windows build:** every push to `main` also produces a Windows build.
 Open the latest successful
-[Windows build run](https://github.com/danaships/logsharkapp/actions/workflows/windows.yml)
+[Windows build run](https://github.com/danaships/LogSharkApp/actions/workflows/windows.yml)
 and download the `LogShark-windows-x86_64-…` artifact at the bottom (requires
 a GitHub login; kept for 30 days).
 Each release also lists SHA-256 checksums.
@@ -146,10 +147,11 @@ logshark pull_3rd_gear.csv
 logshark baseline.csv new_tune.csv
 ```
 
-On macOS, the binary is inside the app bundle:
+When built from source, the binary is `target/release/logshark`
+(`target\release\logshark.exe` on Windows):
 
 ```sh
-/Applications/LogShark.app/Contents/MacOS/logshark ~/logs/pull.csv
+target/release/logshark ~/logs/pull.csv
 ```
 
 ### Auto-select tags
@@ -220,7 +222,7 @@ Tool-specific profiles that rename channels and fill in units automatically
 (COBB Accessport, HP Tuners, EcuTek, MHD, bootmod3, JB4, VCDS, MegaLogViewer,
 Haltech, Link) are planned. Until then, their CSV exports open through the
 generic parser. If one of your logs doesn't load correctly, please
-[open an issue](https://github.com/danaships/logsharkapp/issues) and attach
+[open an issue](https://github.com/danaships/LogSharkApp/issues) and attach
 the file if you can.
 
 ## Keyboard shortcuts
@@ -301,8 +303,8 @@ Requires a current **stable Rust** toolchain ([rustup.rs](https://rustup.rs)).
 The first build takes a few minutes.
 
 ```sh
-git clone https://github.com/danaships/logshark.git
-cd logshark
+git clone https://github.com/danaships/LogSharkApp.git
+cd LogSharkApp
 cargo run --release                                  # launch
 cargo run --release -- samples/street_session.csv    # launch with a log
 ```
@@ -345,7 +347,7 @@ docs/                 screenshots and the design plan
 
 Releases are automatic. Whenever `main` gets a version that hasn't been
 released yet, the [release workflow](.github/workflows/release.yml) builds
-macOS (Apple Silicon and Intel), Windows and Linux packages, tags `v<version>`
+the Windows and Linux packages, tags `v<version>`
 and publishes a GitHub release. The notes are that version's section of
 [CHANGELOG.md](CHANGELOG.md), followed by GitHub's list of merged changes.
 Pushes that don't change the version don't create a release.
@@ -382,7 +384,7 @@ From the [design plan](docs/PLAN.md):
 - Signed and notarized builds
 
 Ideas and bug reports are welcome in
-[Issues](https://github.com/danaships/logshark/issues).
+[Issues](https://github.com/danaships/LogSharkApp/issues).
 
 ## License
 

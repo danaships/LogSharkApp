@@ -6,6 +6,8 @@ All notable changes to LogShark are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
 - Menu bar with File, Edit, View, Playback and Help: in the title bar on
@@ -53,4 +55,5 @@ First public release.
 - **Performance**: a 1,000,000-row log parses in about 0.3 s, and the chart
   draws 8 traces over 1M samples in about 3 ms of CPU per frame.
 
-[0.1.0]: https://github.com/your-username/logshark/releases/tag/v0.1.0
+[0.1.0]: https://github.com/danaships/LogSharkApp/releases/tag/v0.1.0
+[0.2.0]: https://github.com/danaships/LogSharkApp/releases/tag/v0.2.0

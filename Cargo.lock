@@ -1958,7 +1958,7 @@ dependencies = [
 
 [[package]]
 name = "gen-samples"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "generic-array"
@@ -4046,7 +4046,7 @@ dependencies = [
 
 [[package]]
 name = "logshark-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "directories",
@@ -4063,7 +4063,7 @@ dependencies = [
 
 [[package]]
 name = "logshark-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "proptest",
  "serde",
@@ -4072,7 +4072,7 @@ dependencies = [
 
 [[package]]
 name = "logshark-formats"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -4086,11 +4086,11 @@ dependencies = [
 
 [[package]]
 name = "logshark-math"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "logshark-render"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "proptest",
 ]
