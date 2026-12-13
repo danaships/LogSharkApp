@@ -10,9 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/your-username/logshark/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/your-username/logshark/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/your-username/logshark/actions/workflows/windows.yml"><img alt="Windows build" src="https://github.com/your-username/logshark/actions/workflows/windows.yml/badge.svg"></a>
-  <a href="https://github.com/your-username/logshark/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/your-username/logshark"></a>
+  <a href="https://github.com/danaships/logsharkapp/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/danaships/logsharkapp"></a>
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey">
 </p>
@@ -106,7 +104,7 @@ Dark by default, with a light theme, or follow your operating system.
 ## Download
 
 Grab the latest build for your platform from the
-[**Releases** page](https://github.com/your-username/logshark/releases/latest).
+[**Releases** page](https://github.com/danaships/logsharkapp/releases/latest).
 
 | Platform | File | Notes |
 |---|---|---|
@@ -119,7 +117,7 @@ Every archive includes a few sample logs in `samples/` to try right away.
 
 **Latest Windows build:** every push to `main` also produces a Windows build.
 Open the latest successful
-[Windows build run](https://github.com/your-username/logshark/actions/workflows/windows.yml)
+[Windows build run](https://github.com/danaships/logsharkapp/actions/workflows/windows.yml)
 and download the `LogShark-windows-x86_64-…` artifact at the bottom (requires
 a GitHub login; kept for 30 days).
 Each release also lists SHA-256 checksums.
@@ -222,7 +220,7 @@ Tool-specific profiles that rename channels and fill in units automatically
 (COBB Accessport, HP Tuners, EcuTek, MHD, bootmod3, JB4, VCDS, MegaLogViewer,
 Haltech, Link) are planned. Until then, their CSV exports open through the
 generic parser. If one of your logs doesn't load correctly, please
-[open an issue](https://github.com/your-username/logshark/issues) and attach
+[open an issue](https://github.com/danaships/logsharkapp/issues) and attach
 the file if you can.
 
 ## Keyboard shortcuts
@@ -303,7 +301,7 @@ Requires a current **stable Rust** toolchain ([rustup.rs](https://rustup.rs)).
 The first build takes a few minutes.
 
 ```sh
-git clone https://github.com/your-username/logshark.git
+git clone https://github.com/danaships/logshark.git
 cd logshark
 cargo run --release                                  # launch
 cargo run --release -- samples/street_session.csv    # launch with a log
@@ -384,7 +382,7 @@ From the [design plan](docs/PLAN.md):
 - Signed and notarized builds
 
 Ideas and bug reports are welcome in
-[Issues](https://github.com/your-username/logshark/issues).
+[Issues](https://github.com/danaships/logshark/issues).
 
 ## License
 
