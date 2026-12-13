@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use gpui_kit::component::menu::AppMenuBar;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::{TitleBar, WindowExt as _};
 use gpui_kit::prelude::*;
@@ -20,6 +21,7 @@ use crate::assets::icon as ic;
 use crate::channel_browser::{BrowserEvent, ChannelBrowser};
 use crate::chart::{ChartEvent, ChartPane};
 use crate::gauges::GaugeStrip;
+use crate::menus;
 use crate::playback::Playback;
 use crate::recent::RecentFiles;
 use crate::settings::{self, ThemePreference, select_channels};
@@ -30,6 +32,23 @@ use crate::transport::TransportBar;
 use crate::ui::{
     fmt_bytes, fmt_count, fmt_duration, fmt_value, icon, icon_button, kbd, mod_key, vdivider,
 };
+
+/// How newly opened logs relate to the ones already open.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum OpenMode {
+    /// The new log takes the place of everything open (closed once it loads,
+    /// so a log that fails to parse doesn't lose your current work).
+    Replace,
+    /// The new log is added alongside the open ones, for comparison.
+    Add,
+}
+
+/// Small modal dialogs from the Help menu.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Dialog {
+    About,
+    Shortcuts,
+}
 
 struct LoadJob {
     id: LogId,
@@ -48,6 +67,10 @@ pub struct Workspace {
     chart: Entity<ChartPane>,
     settings_view: Entity<SettingsView>,
     settings_open: bool,
+    dialog: Option<Dialog>,
+    dialog_focus: FocusHandle,
+    /// In-window menu bar on Windows and Linux (macOS uses the native one).
+    menu_bar: Option<Entity<AppMenuBar>>,
     playback: Entity<Playback>,
     transport: Entity<TransportBar>,
     gauges: Entity<GaugeStrip>,
@@ -130,6 +153,9 @@ impl Workspace {
             chart,
             settings_view,
             settings_open: false,
+            dialog: None,
+            dialog_focus: cx.focus_handle(),
+            menu_bar: None,
             playback,
             transport,
             gauges,
@@ -138,7 +164,23 @@ impl Workspace {
             _subs: subs,
         };
         this.apply_theme(window, cx);
+        menus::install(&this.recent, cx);
+        if !cfg!(target_os = "macos") {
+            this.menu_bar = Some(AppMenuBar::new(cx));
+        }
         this
+    }
+
+    /// Rebuild menus after the recent-files list changed, and save it.
+    fn recent_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Err(e) = self.recent.save() {
+            window.push_notification(Notification::warning(e), cx);
+        }
+        menus::install(&self.recent, cx);
+        if let Some(bar) = &self.menu_bar {
+            bar.update(cx, |b, cx| b.reload(cx));
+        }
+        cx.notify();
     }
 
     /// Open launch files, or the most recent log if enabled in settings.
@@ -149,11 +191,11 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         if !files.is_empty() {
-            self.open_paths(files, window, cx);
+            self.open_paths(files, OpenMode::Add, window, cx);
         } else if settings::get(cx).reopen_last_log
             && let Some(last) = self.recent.paths.first().filter(|p| p.is_file()).cloned()
         {
-            self.open_paths(vec![last], window, cx);
+            self.open_paths(vec![last], OpenMode::Add, window, cx);
         }
     }
 
@@ -240,7 +282,24 @@ impl Workspace {
 
     // ---- File loading ---------------------------------------------------
 
-    pub fn open_paths(&mut self, paths: Vec<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn open_paths(
+        &mut self,
+        paths: Vec<PathBuf>,
+        mode: OpenMode,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // Logs to close once a replacement has loaded successfully.
+        let replaces: Arc<Vec<LogId>> = Arc::new(match mode {
+            OpenMode::Replace => self
+                .store
+                .read(cx)
+                .logs()
+                .iter()
+                .map(|l| l.log.id)
+                .collect(),
+            OpenMode::Add => Vec::new(),
+        });
         for path in paths {
             if path.is_dir() {
                 window.push_notification(
@@ -252,11 +311,17 @@ impl Workspace {
                 );
                 continue;
             }
-            self.load(path, window, cx);
+            self.load(path, replaces.clone(), window, cx);
         }
     }
 
-    fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+    fn load(
+        &mut self,
+        path: PathBuf,
+        replaces: Arc<Vec<LogId>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let id = self.store.update(cx, |s, _| s.next_id());
         let progress = Arc::new(Progress::new());
         let name: SharedString = path
@@ -305,7 +370,12 @@ impl Workspace {
                         let warnings = loaded.log.source.warnings.clone();
                         let channels: Vec<ChannelId> =
                             loaded.log.channels.iter().take(8).map(|c| c.id).collect();
-                        this.store.update(cx, |s, cx| s.add(loaded, cx));
+                        this.store.update(cx, |s, cx| {
+                            for old in replaces.iter() {
+                                s.remove(*old, cx);
+                            }
+                            s.add(loaded, cx);
+                        });
                         if let Some(frames) = this.bench_frames.take() {
                             this.chart.update(cx, |c, cx| {
                                 for ch in channels {
@@ -317,9 +387,7 @@ impl Workspace {
                             this.auto_select(id, cx);
                         }
                         this.recent.push(&path);
-                        if let Err(e) = this.recent.save() {
-                            window.push_notification(Notification::warning(e), cx);
-                        }
+                        this.recent_changed(window, cx);
                         if !warnings.is_empty() {
                             window.push_notification(
                                 Notification::warning(warnings.join("\n"))
@@ -343,7 +411,7 @@ impl Workspace {
         .detach();
     }
 
-    fn prompt_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn prompt_open(&mut self, mode: OpenMode, window: &mut Window, cx: &mut Context<Self>) {
         let rx = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
@@ -353,7 +421,7 @@ impl Workspace {
         cx.spawn_in(window, async move |this, cx| {
             let picked = rx.await;
             let _ = this.update_in(cx, |this, window, cx| match picked {
-                Ok(Ok(Some(paths))) => this.open_paths(paths, window, cx),
+                Ok(Ok(Some(paths))) => this.open_paths(paths, mode, window, cx),
                 Ok(Ok(None)) | Err(_) => {}
                 Ok(Err(e)) => window.push_notification(
                     Notification::error(e.to_string()).title("Couldn't show the file picker"),
@@ -367,7 +435,69 @@ impl Workspace {
     // ---- Actions --------------------------------------------------------
 
     fn on_open(&mut self, _: &Open, window: &mut Window, cx: &mut Context<Self>) {
-        self.prompt_open(window, cx);
+        self.prompt_open(OpenMode::Replace, window, cx);
+    }
+
+    fn on_add_log(&mut self, _: &AddLog, window: &mut Window, cx: &mut Context<Self>) {
+        self.prompt_open(OpenMode::Add, window, cx);
+    }
+
+    fn on_open_recent(&mut self, a: &OpenRecent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(path) = self.recent.paths.get(a.index).cloned() else {
+            return;
+        };
+        if path.is_file() {
+            self.open_paths(vec![path], OpenMode::Replace, window, cx);
+        } else {
+            self.recent.remove(&path);
+            window.push_notification(
+                Notification::warning(format!("{} no longer exists", path.display())),
+                cx,
+            );
+            self.recent_changed(window, cx);
+        }
+    }
+
+    fn on_clear_recent(&mut self, _: &ClearRecent, window: &mut Window, cx: &mut Context<Self>) {
+        self.recent.paths.clear();
+        self.recent_changed(window, cx);
+    }
+
+    fn on_close_all(&mut self, _: &CloseAllLogs, _: &mut Window, cx: &mut Context<Self>) {
+        let ids: Vec<LogId> = self
+            .store
+            .read(cx)
+            .logs()
+            .iter()
+            .map(|l| l.log.id)
+            .collect();
+        self.store.update(cx, |s, cx| {
+            for id in ids {
+                s.remove(id, cx);
+            }
+        });
+    }
+
+    fn on_set_speed(&mut self, a: &SetSpeed, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some(&speed) = crate::playback::SPEEDS.get(a.index) {
+            self.playback.update(cx, |p, cx| p.set_speed(speed, cx));
+        }
+    }
+
+    fn open_dialog(&mut self, d: Dialog, window: &mut Window, cx: &mut Context<Self>) {
+        self.dialog = Some(d);
+        window.focus(&self.dialog_focus, cx);
+        cx.notify();
+    }
+
+    fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dialog = None;
+        window.focus(&self.focus, cx);
+        cx.notify();
+    }
+
+    fn on_open_website(&mut self, _: &OpenWebsite, _: &mut Window, cx: &mut Context<Self>) {
+        cx.open_url(env!("CARGO_PKG_REPOSITORY"));
     }
 
     fn on_toggle_sidebar(&mut self, _: &ToggleSidebar, _: &mut Window, cx: &mut Context<Self>) {
@@ -436,6 +566,19 @@ impl Workspace {
                                     .child("LogShark"),
                             ),
                     )
+                    // File / Edit / View / Playback / Help (Windows and Linux).
+                    // `occlude` keeps the title bar's window-drag region from
+                    // swallowing clicks on Windows.
+                    .when_some(self.menu_bar.clone(), |d, bar| {
+                        d.child(
+                            div()
+                                .h(px(28.))
+                                .w(px(232.))
+                                .flex_none()
+                                .occlude()
+                                .child(bar),
+                        )
+                    })
                     .child(vdivider(cx))
                     .child(icon_button(
                         "tb-open",
@@ -642,10 +785,9 @@ impl Workspace {
                     )
                     .on_click(cx.listener(move |this, _, window, cx| {
                         if path.exists() {
-                            this.open_paths(vec![path.clone()], window, cx);
+                            this.open_paths(vec![path.clone()], OpenMode::Replace, window, cx);
                         } else {
                             this.recent.remove(&path);
-                            let _ = this.recent.save();
                             window.push_notification(
                                 Notification::warning(format!(
                                     "{} no longer exists",
@@ -653,7 +795,7 @@ impl Workspace {
                                 )),
                                 cx,
                             );
-                            cx.notify();
+                            this.recent_changed(window, cx);
                         }
                     }))
                     .into_any_element()
@@ -838,6 +980,177 @@ impl Workspace {
     }
 }
 
+impl Workspace {
+    fn render_dialog(&self, dialog: Dialog, cx: &mut Context<Self>) -> AnyElement {
+        let t = theme(cx).clone();
+        let c = &t.colors;
+        let macos = cfg!(target_os = "macos");
+        let (title, body): (&str, AnyElement) = match dialog {
+            Dialog::Shortcuts => {
+                let rows: Vec<AnyElement> = menus::SHORTCUTS
+                    .iter()
+                    .map(|(what, mac, other)| {
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .py(Space::n(1.5))
+                            .border_b_1()
+                            .border_color(c.border_subtle)
+                            .child(div().text_size(t.text.md).text_color(c.text).child(*what))
+                            .child(kbd(if macos { *mac } else { *other }, cx))
+                            .into_any_element()
+                    })
+                    .collect();
+                (
+                    "Keyboard shortcuts",
+                    div()
+                        .flex()
+                        .flex_col()
+                        .children(rows)
+                        .child(
+                            div()
+                                .pt(Space::n(2.))
+                                .text_size(t.text.xs)
+                                .text_color(c.text_faint)
+                                .child("¹ While the chart has focus (click it first)."),
+                        )
+                        .into_any_element(),
+                )
+            }
+            Dialog::About => (
+                "About LogShark",
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(Space::n(2.))
+                    .py(Space::n(2.))
+                    .child(icon(ic::LOGO, px(48.), c.accent))
+                    .child(
+                        div()
+                            .text_size(t.text.xl)
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c.text)
+                            .child("LogShark"),
+                    )
+                    .child(
+                        div()
+                            .font_family(t.mono_font.clone())
+                            .text_size(t.text.sm)
+                            .text_color(c.text_muted)
+                            .child(format!("Version {}", env!("CARGO_PKG_VERSION"))),
+                    )
+                    .child(
+                        div()
+                            .text_size(t.text.md)
+                            .text_color(c.text_muted)
+                            .child("A fast, native, offline viewer for engine ECU data logs."),
+                    )
+                    .child(
+                        div()
+                            .pt(Space::n(2.))
+                            .text_size(t.text.xs)
+                            .text_color(c.text_faint)
+                            .child(
+                                "Built with Rust and GPUI. Licensed MIT OR Apache-2.0. \
+                                 Inter and JetBrains Mono fonts (OFL), Lucide icons (ISC).",
+                            ),
+                    )
+                    .child(
+                        div()
+                            .id("about-website")
+                            .mt(Space::n(2.))
+                            .px(Space::n(3.))
+                            .h(px(28.))
+                            .flex()
+                            .items_center()
+                            .rounded(t.layout.radius)
+                            .border_1()
+                            .border_color(c.border)
+                            .text_size(t.text.sm)
+                            .text_color(c.text)
+                            .cursor_pointer()
+                            .hover(|s| s.bg(c.hover))
+                            .child("LogShark on GitHub")
+                            .on_click(|_, w, cx| w.dispatch_action(Box::new(OpenWebsite), cx)),
+                    )
+                    .into_any_element(),
+            ),
+        };
+        div()
+            .id("dialog-backdrop")
+            .key_context("Dialog")
+            .track_focus(&self.dialog_focus)
+            .on_action(
+                cx.listener(|this, _: &CloseSettings, window, cx| this.close_dialog(window, cx)),
+            )
+            .absolute()
+            .inset_0()
+            .occlude()
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(gpui_kit::black().opacity(0.45))
+            .on_click(cx.listener(|this, _, window, cx| this.close_dialog(window, cx)))
+            .child(
+                div()
+                    .id("dialog-card")
+                    .w(px(440.))
+                    .max_h(relative(0.86))
+                    .flex()
+                    .flex_col()
+                    .rounded(t.layout.radius_lg)
+                    .bg(c.panel)
+                    .border_1()
+                    .border_color(c.border)
+                    .shadow_2xl()
+                    .on_click(|_, _, cx| cx.stop_propagation())
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .px(Space::n(5.))
+                            .pt(Space::n(4.))
+                            .pb(Space::n(2.))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .text_size(t.text.lg)
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(c.text)
+                                    .child(title),
+                            )
+                            .child(icon_button(
+                                "dialog-close",
+                                ic::X,
+                                "Close (Esc)",
+                                false,
+                                cx,
+                                {
+                                    let this = cx.entity().downgrade();
+                                    move |_, window, cx| {
+                                        let _ = this
+                                            .update(cx, |this, cx| this.close_dialog(window, cx));
+                                    }
+                                },
+                            )),
+                    )
+                    .child(
+                        div()
+                            .id("dialog-body")
+                            .flex_1()
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .px(Space::n(5.))
+                            .pb(Space::n(5.))
+                            .child(body),
+                    ),
+            )
+            .into_any_element()
+    }
+}
+
 impl Focusable for Workspace {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
@@ -846,6 +1159,7 @@ impl Focusable for Workspace {
 
 impl Render for Workspace {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let dialog = self.dialog.map(|d| self.render_dialog(d, cx));
         let t = theme(cx).clone();
         let c = &t.colors;
         let empty = self.store.read(cx).is_empty();
@@ -870,6 +1184,38 @@ impl Render for Workspace {
             .key_context("Workspace")
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::on_open))
+            .on_action(cx.listener(Self::on_add_log))
+            .on_action(cx.listener(Self::on_open_recent))
+            .on_action(cx.listener(Self::on_clear_recent))
+            .on_action(cx.listener(Self::on_close_all))
+            .on_action(cx.listener(Self::on_set_speed))
+            .on_action(cx.listener(Self::on_open_website))
+            .on_action(cx.listener(|this, _: &ShowShortcuts, window, cx| {
+                this.open_dialog(Dialog::Shortcuts, window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &About, window, cx| {
+                this.open_dialog(Dialog::About, window, cx)
+            }))
+            // Chart commands from the menu work even when the chart isn't focused
+            // (when it is, the chart handles them first).
+            .on_action(cx.listener(|this, a: &ZoomIn, w, cx| {
+                this.chart.update(cx, |c, cx| c.on_zoom_in(a, w, cx))
+            }))
+            .on_action(cx.listener(|this, a: &ZoomOut, w, cx| {
+                this.chart.update(cx, |c, cx| c.on_zoom_out(a, w, cx))
+            }))
+            .on_action(cx.listener(|this, a: &PanLeft, w, cx| {
+                this.chart.update(cx, |c, cx| c.on_pan_left(a, w, cx))
+            }))
+            .on_action(cx.listener(|this, a: &PanRight, w, cx| {
+                this.chart.update(cx, |c, cx| c.on_pan_right(a, w, cx))
+            }))
+            .on_action(cx.listener(|this, a: &ResetZoom, w, cx| {
+                this.chart.update(cx, |c, cx| c.on_reset(a, w, cx))
+            }))
+            .on_action(cx.listener(|this, a: &ToggleFrameStats, w, cx| {
+                this.chart.update(cx, |c, cx| c.on_toggle_stats(a, w, cx))
+            }))
             .on_action(cx.listener(Self::on_toggle_sidebar))
             .on_action(cx.listener(Self::on_toggle_theme))
             .on_action(cx.listener(Self::on_close_log))
@@ -924,11 +1270,12 @@ impl Render for Workspace {
                                 s.bg(c.drop_overlay).border_2().border_color(c.accent)
                             })
                             .on_drop(cx.listener(|this, paths: &ExternalPaths, window, cx| {
-                                this.open_paths(paths.paths().to_vec(), window, cx);
+                                this.open_paths(paths.paths().to_vec(), OpenMode::Add, window, cx);
                             })),
                     ),
             )
             .child(self.render_status_bar(cx))
             .when(self.settings_open, |d| d.child(self.settings_view.clone()))
+            .children(dialog)
     }
 }

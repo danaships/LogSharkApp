@@ -92,6 +92,9 @@ Dark by default, with a light theme, or follow your operating system.
 
 ### Also
 
+- **Menu bar** with File, Edit, View, Playback and Help (the native menu bar
+  on macOS). **File → Open Log** replaces what's open; **Add Log to Compare**
+  opens a log alongside; **Open Recent** lists your last ten logs.
 - **Multiple logs** open at once, each with its own accent color.
 - **Channel browser** grouped by category (Engine, Boost, Fueling, Ignition,
   Temps, Other) with filter, units, min/max and sparklines.
@@ -124,7 +127,9 @@ Each release also lists SHA-256 checksums.
 ## Quick start
 
 1. Launch LogShark.
-2. Drop a log file onto the window, or press **Ctrl+O** (**⌘O** on macOS).
+2. Use **File → Open Log…** (**Ctrl+O**, **⌘O** on macOS), or drop a log file
+   onto the window. To compare, use **File → Add Log to Compare…** or drop a
+   second file.
 3. Channels matching the default tags (`RPM`, `Engine Speed`, `Boost`, `AFR`,
    `Lambda`) are plotted automatically. Click any other channel in the
    sidebar to add it.
@@ -224,8 +229,10 @@ the file if you can.
 
 | Action | macOS | Windows / Linux |
 |---|---|---|
-| Open log | ⌘O | Ctrl+O |
+| Open log (replaces the open ones) | ⌘O | Ctrl+O |
+| Add log to compare | ⌘⇧O | Ctrl+Shift+O |
 | Close active log | ⌘W | Ctrl+W |
+| Close all logs | ⌘⇧W | Ctrl+Shift+W |
 | Filter channels | ⌘F | Ctrl+F |
 | Toggle sidebar | ⌘B | Ctrl+B |
 | Toggle gauges | ⌘J | Ctrl+J |
@@ -233,10 +240,11 @@ the file if you can.
 | Toggle theme | ⌘⇧T | Ctrl+Shift+T |
 | Play / pause ¹ | Space | Space |
 | Jump to start ¹ | Home | Home |
-| Zoom in / out ¹ | = / − | = / − |
+| Zoom in / out | ⌘= / ⌘−, or = / − ¹ | Ctrl+= / Ctrl+−, or = / − ¹ |
 | Pan left / right ¹ | ← / → | ← / → |
 | Reset zoom | 0 ¹ or ⌘0 | 0 ¹ or Ctrl+0 |
 | Frame-time overlay ¹ | ⌘⇧F | Ctrl+Shift+F |
+| Keyboard shortcuts | F1 | F1 |
 | Quit | ⌘Q | Ctrl+Q |
 
 ¹ When the chart has focus (click it first).

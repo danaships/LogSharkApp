@@ -9,6 +9,7 @@ mod channel_browser;
 mod chart;
 mod drag;
 mod gauges;
+mod menus;
 mod playback;
 mod recent;
 mod settings;
@@ -24,9 +25,9 @@ use std::sync::Arc;
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Bounds, Menu, MenuItem, WindowBounds, WindowOptions, px, size};
+use gpui_kit::{App, Bounds, WindowBounds, WindowOptions, px, size};
 
-use crate::actions::{Open, OpenSettings, Quit, ToggleSidebar, ToggleTheme};
+use crate::actions::Quit;
 use crate::workspace::Workspace;
 
 /// Window icon for X11 (other platforms take the icon from the exe, app
@@ -64,17 +65,7 @@ fn main() {
             theme::install(theme::Theme::dark(), None, cx);
             actions::bind_keys(cx);
             cx.on_action(|_: &Quit, cx| cx.quit());
-            cx.set_menus(vec![
-                Menu::new("LogShark").items([
-                    MenuItem::action("Settings…", OpenSettings),
-                    MenuItem::action("Quit LogShark", Quit),
-                ]),
-                Menu::new("File").items([MenuItem::action("Open…", Open)]),
-                Menu::new("View").items([
-                    MenuItem::action("Toggle Sidebar", ToggleSidebar),
-                    MenuItem::action("Toggle Theme", ToggleTheme),
-                ]),
-            ]);
+            // Menus are installed by the workspace (they list recent files).
 
             let bounds = Bounds::centered(None, size(px(1440.), px(900.)), cx);
             let options = WindowOptions {

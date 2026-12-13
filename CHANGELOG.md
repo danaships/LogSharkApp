@@ -6,6 +6,17 @@ All notable changes to LogShark are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Menu bar with File, Edit, View, Playback and Help: in the title bar on
+  Windows and Linux, the native menu bar on macOS.
+- **File → Open Log…** (Ctrl/⌘O) now opens a log in place of the open ones;
+  they close only once the new log has loaded. **Add Log to Compare…**
+  (Ctrl/⌘⇧O) keeps the previous behavior.
+- **Open Recent** submenu, **Close All Logs** (Ctrl/⌘⇧W), playback speed
+  menu, **Keyboard Shortcuts** (F1) and **About** dialogs.
+- Ctrl/⌘ += and Ctrl/⌘ − zoom the chart without clicking it first.
+
 ## [0.1.0] - 2026-12-09
 
 First public release.

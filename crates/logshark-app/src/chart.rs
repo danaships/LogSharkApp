@@ -410,25 +410,30 @@ impl ChartPane {
         self.zoom_at(1.0 / (1.0 + f64::from(ev.delta)).max(0.1), anchor, cx);
     }
 
-    fn on_zoom_in(&mut self, _: &ZoomIn, _: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_zoom_in(&mut self, _: &ZoomIn, _: &mut Window, cx: &mut Context<Self>) {
         let anchor = self.cursor_time(cx);
         self.zoom_at(0.8, anchor, cx);
     }
-    fn on_zoom_out(&mut self, _: &ZoomOut, _: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_zoom_out(&mut self, _: &ZoomOut, _: &mut Window, cx: &mut Context<Self>) {
         let anchor = self.cursor_time(cx);
         self.zoom_at(1.25, anchor, cx);
     }
-    fn on_pan_left(&mut self, _: &PanLeft, _: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_pan_left(&mut self, _: &PanLeft, _: &mut Window, cx: &mut Context<Self>) {
         self.pan_by(-0.1, cx);
     }
-    fn on_pan_right(&mut self, _: &PanRight, _: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_pan_right(&mut self, _: &PanRight, _: &mut Window, cx: &mut Context<Self>) {
         self.pan_by(0.1, cx);
     }
-    fn on_reset(&mut self, _: &ResetZoom, _: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_reset(&mut self, _: &ResetZoom, _: &mut Window, cx: &mut Context<Self>) {
         self.view = None;
         cx.notify();
     }
-    fn on_toggle_stats(&mut self, _: &ToggleFrameStats, _: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_toggle_stats(
+        &mut self,
+        _: &ToggleFrameStats,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.show_stats = !self.show_stats;
         cx.notify();
     }
