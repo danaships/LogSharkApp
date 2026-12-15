@@ -93,7 +93,11 @@ Dark by default, with a light theme, or follow your operating system.
 - **Menu bar** with File, Edit, View, Playback and Help (the native menu bar
   on macOS). **File → Open Log** replaces what's open; **Add Log to Compare**
   opens a log alongside; **Open Recent** lists your last ten logs.
-- **Multiple logs** open at once, each with its own accent color.
+- **Multiple logs** open at once, each with its own accent color. Close one
+  with the × on its tab in the sidebar.
+- **Update notifications**: once a day LogShark checks GitHub for a newer
+  release and offers to download it (Help → Check for Updates… checks now).
+  Only the version number is requested from GitHub; turn it off in Settings.
 - **Channel browser** grouped by category (Engine, Boost, Fueling, Ignition,
   Temps, Other) with filter, units, min/max and sparklines.
 - **Forgiving parser**: delimiter and header detection, units from headers,
@@ -268,6 +272,7 @@ immediately and are saved to:
 | Line width | 1.25 px |
 | Value readout next to the crosshair | On |
 | Auto-select channels when a log opens | On, tags `RPM`, `Engine Speed`, `Boost`, `AFR`, `Lambda` |
+| Check for updates once a day | On |
 
 The file is plain JSON and safe to edit by hand. Missing or invalid values
 fall back to defaults.
@@ -357,13 +362,13 @@ Pushes that don't change the version don't create a release.
    `Cargo.lock` and the changelog heading:
 
    ```sh
-   scripts/bump-version.sh 0.2.0
+   bash scripts/bump-version.sh 0.3.0
    ```
 
 3. Commit and push:
 
    ```sh
-   git commit -am "Release v0.2.0"
+   git commit -am "Release v0.3.0"
    git push
    ```
 

@@ -22,6 +22,7 @@ static FILES: &[(&str, &[u8])] = embed!(
     "icons/chart-scatter.svg",
     "icons/check.svg",
     "icons/chevron-down.svg",
+    "icons/download.svg",
     "icons/chevron-left.svg",
     "icons/chevron-right.svg",
     "icons/circle-alert.svg",
@@ -100,6 +101,7 @@ pub mod icon {
     pub const ACTIVITY: &str = "icons/activity.svg";
     pub const CHECK: &str = "icons/check.svg";
     pub const CHEVRON_DOWN: &str = "icons/chevron-down.svg";
+    pub const DOWNLOAD: &str = "icons/download.svg";
     pub const CHEVRON_LEFT: &str = "icons/chevron-left.svg";
     pub const CHEVRON_RIGHT: &str = "icons/chevron-right.svg";
     pub const FILE_CHART: &str = "icons/file-chart-line.svg";
@@ -131,6 +133,7 @@ mod tests {
             icon::ACTIVITY,
             icon::CHECK,
             icon::CHEVRON_DOWN,
+            icon::DOWNLOAD,
             icon::GRIP,
             icon::CHEVRON_LEFT,
             icon::SETTINGS,

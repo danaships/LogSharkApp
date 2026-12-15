@@ -19,6 +19,8 @@ actions!(
         About,
         /// Open the project page in the browser.
         OpenWebsite,
+        /// Ask GitHub whether a newer LogShark is available.
+        CheckForUpdates,
         /// Quit the application.
         Quit,
         /// Show/hide the channel sidebar.

@@ -32,6 +32,7 @@ use crate::transport::TransportBar;
 use crate::ui::{
     fmt_bytes, fmt_count, fmt_duration, fmt_value, icon, icon_button, kbd, mod_key, vdivider,
 };
+use crate::update::{self, Update};
 
 /// How newly opened logs relate to the ones already open.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -71,6 +72,9 @@ pub struct Workspace {
     dialog_focus: FocusHandle,
     /// In-window menu bar on Windows and Linux (macOS uses the native one).
     menu_bar: Option<Entity<AppMenuBar>>,
+    /// A newer release found by the update check, shown as a prompt.
+    update: Option<Update>,
+    checking_update: bool,
     playback: Entity<Playback>,
     transport: Entity<TransportBar>,
     gauges: Entity<GaugeStrip>,
@@ -156,6 +160,8 @@ impl Workspace {
             dialog: None,
             dialog_focus: cx.focus_handle(),
             menu_bar: None,
+            update: None,
+            checking_update: false,
             playback,
             transport,
             gauges,
@@ -168,7 +174,214 @@ impl Workspace {
         if !cfg!(target_os = "macos") {
             this.menu_bar = Some(AppMenuBar::new(cx));
         }
+        // Automatic update check: once a day, a few seconds after launch.
+        let s = settings::get(cx);
+        if this.bench_frames.is_none()
+            && s.check_for_updates
+            && update::check_due(s.last_update_check, update::now_secs())
+        {
+            cx.spawn_in(window, async move |this, cx| {
+                cx.background_executor().timer(Duration::from_secs(3)).await;
+                let _ = this.update_in(cx, |this, window, cx| {
+                    this.check_for_updates(false, window, cx)
+                });
+            })
+            .detach();
+        }
         this
+    }
+
+    /// Ask GitHub for the latest release. `manual` checks (Help menu) report
+    /// every outcome and ignore a skipped version; automatic ones stay quiet
+    /// unless there's something new.
+    fn check_for_updates(&mut self, manual: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.checking_update {
+            return;
+        }
+        self.checking_update = true;
+        let task = cx
+            .background_executor()
+            .spawn(async move { update::check() });
+        cx.spawn_in(window, async move |this, cx| {
+            let result = task.await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.checking_update = false;
+                if result.is_ok()
+                    && let Err(e) =
+                        settings::update(cx, |s| s.last_update_check = Some(update::now_secs()))
+                {
+                    eprintln!("logshark: {e}");
+                }
+                match result {
+                    Ok(Some(found)) => {
+                        let skipped = settings::get(cx).skipped_update.as_deref()
+                            == Some(found.version.as_str());
+                        if manual || !skipped {
+                            this.update = Some(found);
+                        }
+                    }
+                    Ok(None) if manual => window.push_notification(
+                        Notification::success(format!(
+                            "You have the latest version (LogShark {}).",
+                            update::CURRENT_VERSION
+                        )),
+                        cx,
+                    ),
+                    Ok(None) => {}
+                    Err(e) if manual => window.push_notification(
+                        Notification::error(e).title("Couldn't check for updates"),
+                        cx,
+                    ),
+                    Err(e) => eprintln!("logshark: update check failed: {e}"),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn render_update_prompt(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let found = self.update.clone()?;
+        let t = theme(cx).clone();
+        let c = &t.colors;
+        let download = found
+            .download_url
+            .clone()
+            .unwrap_or_else(|| found.page_url.clone());
+        let page = found.page_url.clone();
+        let version = found.version.clone();
+        let button = |id: &'static str, label: &'static str, primary: bool| {
+            div()
+                .id(id)
+                .px(Space::n(2.5))
+                .h(px(26.))
+                .flex()
+                .items_center()
+                .gap(Space::n(1.5))
+                .rounded(t.layout.radius)
+                .text_size(t.text.sm)
+                .cursor_pointer()
+                .when(primary, |d| {
+                    d.bg(c.accent)
+                        .text_color(c.accent_text)
+                        .font_weight(FontWeight::MEDIUM)
+                        .hover(|s| s.opacity(0.9))
+                })
+                .when(!primary, |d| {
+                    d.border_1()
+                        .border_color(c.border)
+                        .text_color(c.text)
+                        .hover(|s| s.bg(c.hover))
+                })
+                .child(label)
+        };
+        Some(
+            div()
+                .id("update-prompt")
+                .absolute()
+                .right(Space::n(4.))
+                .bottom(t.layout.status_bar_h + Space::n(3.))
+                .w(px(360.))
+                .p(Space::n(3.5))
+                .flex()
+                .flex_col()
+                .gap(Space::n(2.5))
+                .rounded(t.layout.radius_lg)
+                .bg(c.raised)
+                .border_1()
+                .border_color(c.border)
+                .shadow_lg()
+                .occlude()
+                .child(
+                    div()
+                        .flex()
+                        .items_start()
+                        .gap(Space::n(2.5))
+                        .child(icon(ic::DOWNLOAD, px(18.), c.accent).mt(px(1.)))
+                        .child(
+                            div()
+                                .flex_1()
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.))
+                                .child(
+                                    div()
+                                        .text_size(t.text.md)
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(c.text)
+                                        .child(format!("LogShark {} is available", found.version)),
+                                )
+                                .child(div().text_size(t.text.sm).text_color(c.text_muted).child(
+                                    format!(
+                                        "You have {}. {}",
+                                        update::CURRENT_VERSION,
+                                        if found.download_url.is_some() {
+                                            "Download opens in your browser."
+                                        } else {
+                                            "Get it from the release page."
+                                        }
+                                    ),
+                                )),
+                        )
+                        .child(icon_button(
+                            "update-close",
+                            ic::X,
+                            "Remind me later",
+                            false,
+                            cx,
+                            {
+                                let this = cx.entity().downgrade();
+                                move |_, _, cx| {
+                                    let _ = this.update(cx, |this, cx| {
+                                        this.update = None;
+                                        cx.notify();
+                                    });
+                                }
+                            },
+                        )),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(Space::n(2.))
+                        .child(
+                            button("update-download", "Download", true).on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    cx.open_url(&download);
+                                    this.update = None;
+                                    cx.notify();
+                                },
+                            )),
+                        )
+                        .child(
+                            button("update-notes", "What's new", false)
+                                .on_click(move |_, _, cx| cx.open_url(&page)),
+                        )
+                        .child(div().flex_1())
+                        .child(
+                            div()
+                                .id("update-skip")
+                                .text_size(t.text.sm)
+                                .text_color(c.text_faint)
+                                .cursor_pointer()
+                                .hover(|s| s.text_color(c.text))
+                                .child("Skip this version")
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    let v = version.clone();
+                                    if let Err(e) =
+                                        settings::update(cx, |s| s.skipped_update = Some(v))
+                                    {
+                                        window.push_notification(Notification::warning(e), cx);
+                                    }
+                                    this.update = None;
+                                    cx.notify();
+                                })),
+                        ),
+                )
+                .into_any_element(),
+        )
     }
 
     /// Rebuild menus after the recent-files list changed, and save it.
@@ -1160,6 +1373,7 @@ impl Focusable for Workspace {
 impl Render for Workspace {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let dialog = self.dialog.map(|d| self.render_dialog(d, cx));
+        let update_prompt = self.render_update_prompt(cx);
         let t = theme(cx).clone();
         let c = &t.colors;
         let empty = self.store.read(cx).is_empty();
@@ -1190,6 +1404,9 @@ impl Render for Workspace {
             .on_action(cx.listener(Self::on_close_all))
             .on_action(cx.listener(Self::on_set_speed))
             .on_action(cx.listener(Self::on_open_website))
+            .on_action(cx.listener(|this, _: &CheckForUpdates, window, cx| {
+                this.check_for_updates(true, window, cx)
+            }))
             .on_action(cx.listener(|this, _: &ShowShortcuts, window, cx| {
                 this.open_dialog(Dialog::Shortcuts, window, cx)
             }))
@@ -1276,6 +1493,7 @@ impl Render for Workspace {
             )
             .child(self.render_status_bar(cx))
             .when(self.settings_open, |d| d.child(self.settings_view.clone()))
+            .children(update_prompt)
             .children(dialog)
     }
 }

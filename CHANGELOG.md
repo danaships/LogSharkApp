@@ -6,6 +6,17 @@ All notable changes to LogShark are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+### Added
+
+- **Close button on log tabs**: each log's tab in the sidebar has an ×
+  (always on the active tab, on hover for the others).
+- **Update check**: once a day, LogShark asks GitHub whether a newer release
+  exists and offers **Download** (the file for your platform), **What's new**
+  or **Skip this version**. Check any time with **Help → Check for Updates…**;
+  turn the daily check off in Settings. Nothing is downloaded without asking.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
@@ -57,3 +68,4 @@ First public release.
 
 [0.1.0]: https://github.com/danaships/LogSharkApp/releases/tag/v0.1.0
 [0.2.0]: https://github.com/danaships/LogSharkApp/releases/tag/v0.2.0
+[0.3.0]: https://github.com/danaships/LogSharkApp/releases/tag/v0.3.0

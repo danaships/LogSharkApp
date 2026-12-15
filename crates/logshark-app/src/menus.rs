@@ -84,6 +84,7 @@ pub fn build(recent: &RecentFiles, macos: bool) -> Vec<Menu> {
     let mut help = vec![
         MenuItem::action("Keyboard Shortcuts", ShowShortcuts),
         MenuItem::action("LogShark on GitHub", OpenWebsite),
+        MenuItem::action("Check for Updates…", CheckForUpdates),
     ];
     if !macos {
         help.push(MenuItem::separator());
@@ -94,6 +95,7 @@ pub fn build(recent: &RecentFiles, macos: bool) -> Vec<Menu> {
     if macos {
         menus.push(Menu::new("LogShark").items([
             MenuItem::action("About LogShark", About),
+            MenuItem::action("Check for Updates…", CheckForUpdates),
             MenuItem::separator(),
             MenuItem::action("Settings…", OpenSettings),
             MenuItem::separator(),

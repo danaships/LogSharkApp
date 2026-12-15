@@ -92,6 +92,12 @@ pub struct Settings {
     pub auto_select: AutoSelect,
     /// Show the gauge strip under the chart.
     pub show_gauges: bool,
+    /// Once a day, ask GitHub whether a newer release exists.
+    pub check_for_updates: bool,
+    /// A version the user chose to skip; its prompt isn't shown again.
+    pub skipped_update: Option<String>,
+    /// Unix time of the last successful update check.
+    pub last_update_check: Option<u64>,
 }
 
 impl Default for Settings {
@@ -104,6 +110,9 @@ impl Default for Settings {
             show_readout: true,
             auto_select: AutoSelect::default(),
             show_gauges: true,
+            check_for_updates: true,
+            skipped_update: None,
+            last_update_check: None,
         }
     }
 }

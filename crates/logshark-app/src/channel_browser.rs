@@ -327,12 +327,41 @@ impl ChannelBrowser {
                 let is_active = Some(id) == active_id;
                 let accent = t.trace(l.accent);
                 let store = self.store.clone();
+                let close_store = self.store.clone();
+                // × closes the log. Always shown on the active tab, on hover
+                // for the others. Pressing it must not also activate the tab.
+                let close = div()
+                    .id(("log-tab-close", id.0 as usize))
+                    .size(px(16.))
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(3.))
+                    .cursor_pointer()
+                    .when(!is_active, |d| {
+                        d.invisible().group_hover("log-tab", |s| s.visible())
+                    })
+                    .hover(|s| s.bg(c.hover))
+                    .child(icon(ic::X, px(11.), c.text_muted))
+                    .tooltip(|window, cx| {
+                        gpui_kit::component::tooltip::Tooltip::new("Close log").build(window, cx)
+                    })
+                    .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                        cx.stop_propagation()
+                    })
+                    .on_click(move |_, _, cx| {
+                        cx.stop_propagation();
+                        close_store.update(cx, |s, cx| s.remove(id, cx));
+                    });
                 div()
                     .id(("log-tab", id.0 as usize))
+                    .group("log-tab")
                     .flex()
                     .items_center()
                     .gap(Space::n(1.5))
-                    .px(Space::n(2.))
+                    .pl(Space::n(2.))
+                    .pr(Space::n(0.5))
                     .h(px(24.))
                     .max_w(px(200.))
                     .rounded(t.layout.radius)
@@ -344,6 +373,7 @@ impl ChannelBrowser {
                     })
                     .child(div().size(px(7.)).flex_none().rounded_full().bg(accent))
                     .child(div().truncate().child(l.name.clone()))
+                    .child(close)
                     .on_click(move |_, _, cx| store.update(cx, |s, cx| s.set_active(id, cx)))
                     .into_any_element()
             })

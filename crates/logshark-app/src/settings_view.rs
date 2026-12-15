@@ -365,6 +365,14 @@ impl Render for SettingsView {
                 }),
                 cx,
             ))
+            .child(self.row(
+                "Check for updates",
+                "Once a day, ask GitHub whether a newer LogShark is available. Nothing is downloaded unless you choose to.",
+                self.switch("check-updates", s.check_for_updates, cx, |s, v| {
+                    s.check_for_updates = v
+                }),
+                cx,
+            ))
             .child(self.section("Charts", cx))
             .child(self.row("Line width", "Stroke width of chart traces.", width_ctl, cx))
             .child(self.row(

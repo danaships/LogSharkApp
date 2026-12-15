@@ -18,6 +18,7 @@ mod store;
 mod theme;
 mod transport;
 mod ui;
+mod update;
 mod workspace;
 
 use std::path::PathBuf;

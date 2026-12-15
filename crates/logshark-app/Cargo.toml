@@ -24,6 +24,9 @@ directories.workspace = true
 rayon.workspace = true
 # Same major version GPUI uses; PNG only, for the X11 window icon.
 image = { version = "0.25", default-features = false, features = ["png"] }
+# Update check against the GitHub Releases API (HTTPS via rustls, which the
+# dependency tree already includes).
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 # Embeds assets/icon/logshark.ico into logshark.exe (see build.rs). A plain
 # build-dependency on purpose: build.rs checks the target OS at run time, so no
